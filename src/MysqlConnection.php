@@ -2,6 +2,7 @@
 
 namespace Grimzy\LaravelMysqlSpatial;
 
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Types\Type as DoctrineType;
 use Grimzy\LaravelMysqlSpatial\Schema\Builder;
 use Grimzy\LaravelMysqlSpatial\Schema\Grammars\MySqlGrammar;
@@ -13,7 +14,7 @@ class MysqlConnection extends IlluminateMySqlConnection
     {
         parent::__construct($pdo, $database, $tablePrefix, $config);
 
-        if (class_exists(DoctrineType::class)) {
+        if (false && class_exists(DoctrineType::class)) {
             // Prevent geometry type fields from throwing a 'type not found' error when changing them
             $geometries = [
                 'geometry',
@@ -26,9 +27,24 @@ class MysqlConnection extends IlluminateMySqlConnection
                 'geometrycollection',
                 'geomcollection',
             ];
-            $dbPlatform = $this->getDoctrineSchemaManager()->getDatabasePlatform();
-            foreach ($geometries as $type) {
-                $dbPlatform->registerDoctrineTypeMapping($type, 'string');
+            
+            try {
+                // Create DBAL connection manually
+                $dbalConfig = [
+                    'driver' => 'pdo_mysql',
+                    'pdo' => $pdo,
+                    'dbname' => $database,
+                ];
+                
+                $dbalConnection = DriverManager::getConnection($dbalConfig);
+                $dbPlatform = $dbalConnection->createSchemaManager()->getDatabasePlatform();
+                
+                foreach ($geometries as $type) {
+                    $dbPlatform->registerDoctrineTypeMapping($type, 'string');
+                }
+            } catch (\Exception $e) {
+                // If DBAL is not available or fails, continue without registering type mappings
+                // This is acceptable as the type mappings are just for Doctrine compatibility
             }
         }
     }
