@@ -17,7 +17,8 @@ class MysqlConnection extends IlluminateMySqlConnection
      */
     protected function getDefaultSchemaGrammar()
     {
-        return $this->withTablePrefix(new MySqlGrammar());
+        $grammar = new MySqlGrammar($this);
+        return $this->setTablePrefix($grammar);
     }
 
     /**
